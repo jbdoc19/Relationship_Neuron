@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>The Relational Neuron</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Fraunces:ital,wght@0,300;0,500;1,400&family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{width:100%;min-height:100vh;background:#04091a;display:flex;flex-direction:column;align-items:center;font-family:'EB Garamond',Georgia,serif;padding:14px 8px}
+    #bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:.045;z-index:0}
+    #wrap{position:relative;z-index:1;width:100%;max-width:1120px;display:flex;flex-direction:column;align-items:center}
+    #tb{text-align:center;margin-bottom:10px}
+    #mt{font-size:clamp(.88rem,2.6vw,1.25rem);color:#f0c040;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;text-shadow:0 0 24px rgba(240,192,64,.28)}
+    #sb{font-size:clamp(.52rem,1.5vw,.7rem);color:#475569;letter-spacing:.07em}
+    #ht{font-size:clamp(.46rem,1.3vw,.62rem);color:#475569;margin-top:3px;font-style:italic}
+    svg#main{width:100%;display:block;overflow:visible}
+    .tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+    /* Texture panel */
+    #tex-wrap{width:100%;max-width:1120px;margin-top:18px}
+    #tex-toggle{display:block;width:100%;background:transparent;border:1px solid rgba(148,163,184,.2);border-radius:8px;color:#64748b;font-family:'Work Sans',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:10px;cursor:pointer;transition:all .2s}
+    #tex-toggle:hover{border-color:rgba(148,163,184,.45);color:#94a3b8}
+    #tex-panel{display:none;margin-top:12px}
+    .tex-controls{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+    .tex-label{font-size:11px;color:#94a3b8;font-family:'Work Sans',sans-serif;letter-spacing:.1em}
+    .tex-btn-row{display:flex;gap:9px}
+    .tex-btn{background:transparent;border:1px solid rgba(148,163,184,.22);color:#94a3b8;padding:7px 14px;border-radius:7px;font-family:'Work Sans',sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+    .tex-btn:hover{border-color:rgba(148,163,184,.5);color:#e2e8f0}
+    .tier-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+    .tier-card{background:rgba(15,23,42,.6);border-radius:11px;overflow:hidden;transition:border-color .3s}
+    .tier-header{padding:14px 16px;cursor:pointer}
+    .tier-header-top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+    .tier-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+    .tier-name-lbl{font-size:12.5px;font-weight:500;color:#e2e8f0;font-family:'Work Sans',sans-serif;flex:1}
+    .tier-chev{font-size:13px;color:#64748b;transition:transform .3s}
+    .tier-stat-row{display:flex;justify-content:space-between;align-items:baseline;font-family:'Work Sans',sans-serif}
+    .tier-energy-val{font-size:20px;font-weight:300;font-family:'Fraunces',serif}
+    .tier-max-lbl{font-size:10px;color:#64748b}
+    .tier-flowing-lbl{font-size:9.5px;color:#64748b;letter-spacing:.1em}
+    .tier-bar-bg{height:3px;background:rgba(148,163,184,.1);border-radius:2px;margin-top:9px;overflow:hidden}
+    .tier-bar-fill{height:100%;border-radius:2px;transition:width .4s ease}
+    .tier-body{padding:14px 16px}
+    .sub-block{margin-bottom:16px}
+    .sub-block:last-child{margin-bottom:0}
+    .sub-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .sub-name-lbl{font-size:11.5px;color:#e2e8f0;font-family:'Work Sans',sans-serif;font-weight:500}
+    .sub-count-lbl{font-size:9px;color:#64748b;font-family:'Work Sans',sans-serif;letter-spacing:.15em}
+    .attr-grid{display:flex;flex-wrap:wrap;gap:5px}
+    .attr-btn{border:1px solid rgba(71,85,105,.3);background:rgba(71,85,105,.15);color:#475569;padding:5px 10px;border-radius:13px;font-family:'Work Sans',sans-serif;font-size:10px;cursor:pointer;line-height:1.3;text-align:left;transition:all .2s;text-decoration:line-through}
+    .attr-btn.on{text-decoration:none;color:#e2e8f0}
+    .tex-footer{margin-top:14px;text-align:center;font-size:11px;color:#475569;font-family:'Work Sans',sans-serif;font-style:italic;line-height:1.7}
+  </style>
+</head>
+<body>
+<svg id="bg"><defs><pattern id="dp" x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="1" fill="#22d3ee"/></pattern></defs><rect width="100%" height="100%" fill="url(#dp)"/></svg>
+<div id="wrap">
+  <div id="tb">
+    <div id="mt">The Relational Neuron</div>
+    <div id="sb">Energy generation · relational transmission · life distribution</div>
+    <div id="ht">Tap a sub-node in the diagram to toggle all its textures · Show Textures below to control individual attributes</div>
+  </div>
+  <svg id="main" viewBox="-280 -450 1380 1470" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div id="tex-wrap">
+  <button id="tex-toggle" onclick="toggleTexPanel()">▾ &nbsp; Show Textures &nbsp; ▾</button>
+  <div id="tex-panel">
+    <div class="tex-controls">
+      <div class="tex-label">TEXTURES — the specific qualities that make each sub-node real</div>
+      <div class="tex-btn-row">
+        <button class="tex-btn" onclick="resetAllTex()">Reset All</button>
+        <button class="tex-btn" id="exp-btn" onclick="toggleAllExp()">Expand All</button>
+      </div>
+    </div>
+    <div class="tier-cards" id="tier-cards"></div>
+    <div class="tex-footer">
+      Click a sub-node in the diagram to close all its textures at once.<br>
+      Expand a tier card to toggle individual textures. Every change cascades into the soma in real time.
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ══════════════════════════════════════════════════════
+   LAYOUT CONSTANTS
+   Architecture (left→right):
+     Partner(-185) → Tier(5) → SubNode(215) → Soma(495) → Axon(665) → Output(875)
+   Self-source crown floats above soma.
+══════════════════════════════════════════════════════ */
+const SX=495, SY=420;          // soma centre
+const HX=665, HY=420;          // axon hillock
+const OX=875;                  // output node x
+const PX=-185;                 // partner x
+const TX=5;                    // tier node x
+const SNX=215;                 // sub-node x
+const SOMA_ENTRY=435;          // convergence path end x (= SX-60)
+
+/* ══════════════════════════════════════════════════════
+   CURVE HELPER  (same as JSX)
+══════════════════════════════════════════════════════ */
+function curve(x1,y1,x2,y2,tension=0.5){
+  const dx=x2-x1;
+  return `M ${x1} ${y1} C ${x1+dx*tension} ${y1}, ${x2-dx*tension} ${y2}, ${x2} ${y2}`;
+}
+
+/* ══════════════════════════════════════════════════════
+   SUB-NODE Y POSITION  (same formula as JSX)
+══════════════════════════════════════════════════════ */
+function getSubY(tier, si){
+  const n = tier.subNodes.length;
+  const spread = Math.min(n*28, 160);
+  if(n===1) return tier.y;
+  return tier.y + (si - (n-1)/2) * (spread / Math.max(n-1,1));
+}
+
+/* ══════════════════════════════════════════════════════
+   TIER DATA  (from relational_energy_map.jsx)
+══════════════════════════════════════════════════════ */
+const TIERS=[
+  {id:1,name:'Maintaining Secure Bond',     weight:35,color:'#5EEAD4',glow:'94,234,212', y:80,
+   subNodes:[
+    {name:'Emotional Connection',attrs:['Communicates consistently','Checks in when something feels off','Finds new ways to connect','Discovers shared interests with me','Has deep, meaningful conversations','Builds trust between us','Solves problems with me constructively','Feels emotionally close day to day']},
+    {name:'Mutuality',           attrs:['Time together matters to both of us','Effort feels balanced','Bids for connection are reciprocal','Curiosity goes both ways','Openness feels equal']},
+    {name:'Consistency',         attrs:['Warmth stays steady','Communication stays steady','No hot-and-cold without explanation','Affection lasts over time','Follows through']},
+    {name:'Acknowledgment',      attrs:['Recognizes my place in her life','Responds to my care','Values my efforts','Acknowledges my milestones','Makes me feel important']},
+  ]},
+  {id:2,name:'Safe & Effective Conflict Navigation',weight:25,color:'#7DD3FC',glow:'125,211,252',y:220,
+   subNodes:[
+    {name:'Compassion',    attrs:['Responds to pain with care','Offers comfort when I hurt','Values my emotional effort','Gives compassion freely','Doesn\'t weaponize my pain']},
+    {name:'Empathy',       attrs:['Tries to understand my experience','Responds when I share pain','Doesn\'t minimize my feelings','Can stay with my feelings without getting defensive','Notices what I\'m feeling, even when I don\'t say it']},
+    {name:'Accountability',attrs:['Takes ownership of her part','Follows through on repair','Names the harm clearly','Shows change, not just words','No deflection, blame, or distortion']},
+    {name:'Harmony',       attrs:['Emotional safety is the default','Disagreements stay respectful','We return to calm after conflict','Conflict doesn\'t threaten the relationship','Peace outweighs tension']},
+  ]},
+  {id:3,name:'Attunement & Closeness',      weight:18,color:'#C4B5FD',glow:'196,181,253',y:360,
+   subNodes:[
+    {name:'Intimacy',        attrs:['Mutual sexual desire','Consistent physical affection','Emotional openness with each other','Initiates intimacy too','Keeps intimacy alive over time','Welcomes bids for closeness']},
+    {name:'Closeness',       attrs:['We feel like a team','We confide in each other first','We share private rituals','Closeness isn\'t performance-based','We are each other\'s home base']},
+    {name:'Companionship',   attrs:['Friendship beneath the romance','Enjoys everyday life with me','Chooses me first for company','We laugh and play together','We feel at ease together']},
+    {name:'To Be Understood',attrs:['Listens when I speak','Understands what I\'m trying to say','Doesn\'t make me over-explain','Gives grace for imperfect wording','Remembers what matters to me']},
+    {name:'Validation',      attrs:['Treats my experience as real','Validates me when I struggle','Can validate without agreeing','Acknowledges my feelings in conflict','Doesn\'t shame my feelings']},
+  ]},
+  {id:4,name:'Authenticity Preservation',   weight:12,color:'#FDBA74',glow:'253,186,116',y:500,
+   subNodes:[
+    {name:'Authenticity',             attrs:['I don\'t have to become who she wants','She is open as her real self','Her real self contributes to us','I don\'t have to self-edit to keep her close','We can both be fully ourselves']},
+    {name:'Presence in Return',       attrs:['She shows up for me as I do for her','She is engaged when we talk','Our conversations have substance','She initiates affection too','She reaches out on her own']},
+    {name:'Self-Realization Allowed', attrs:['This relationship doesn\'t make me regress','I have space to become who I respect','There is room for my ambitions and growth','She celebrates my growth','I don\'t lose myself in this relationship']},
+    {name:'Humor',                    attrs:['We laugh often together','The humor feels fulfilling','Play comes naturally between us','Humor never mocks my vulnerability','We keep lightness during hard times']},
+  ]},
+  {id:5,name:'Being Seen and Valued',       weight:10,color:'#FDA4AF',glow:'253,164,175',y:640,
+   subNodes:[
+    {name:'Service Identity',    attrs:['Respects my calling','Honors my role as a father','Sees service as core to who I am','Supports the responsibilities I carry','Takes pride in my mission']},
+    {name:'Personal Growth',     attrs:['Respects my growth practices','Supports the habits that help me grow','Pursues her own growth','Can reflect, apologize, and adapt','Encourages growth without resentment']},
+    {name:'Shared Learning',     attrs:['Shares curiosity with me','Engages ideas that matter to me','Explores new ideas with me','Enjoys thoughtful conversation','Asks thoughtful questions']},
+    {name:'Fairness',            attrs:['Uses power fairly','Treats vulnerable people with care','Rejects cruelty and prejudice','Fights fair in conflict','Shows integrity when no one is watching']},
+    {name:'Grounding Certainty', attrs:['The relationship feels stable','I know where I stand','Her behavior is predictable','She keeps the relationship clearly defined','Availability is clear and reliable','Reassures me proactively']},
+  ]},
+];
+
+/* ══════════════════════════════════════════════════════
+   OUTPUTS  (6 — Partner removed, 17% redistributed)
+══════════════════════════════════════════════════════ */
+const CUT=[5,4,3,2,1,0];
+const OUTS=[
+  {name:'Child',    base:.33,maxCut:.017,y:90, slots:33,fb:`M 875,90  C 965,18  210,18  495,370`},
+  {name:'Self-Care',base:.26,maxCut:.013,y:215,slots:26,fb:`M 875,215 C 958,105 210,105 495,374`},
+  {name:'Work',     base:.20,maxCut:.040,y:360,slots:20,fb:`M 875,360 C 940,322 640,382 539,412`},
+  {name:'Family',   base:.09,maxCut:.045,y:490,slots:9, fb:`M 875,490 C 942,490 648,460 539,434`},
+  {name:'Friends',  base:.08,maxCut:.056,y:610,slots:8, fb:`M 875,610 C 972,680 215,658 451,436`},
+  {name:'Community',base:.04,maxCut:.040,y:730,slots:4, fb:`M 875,730 C 975,872 210,865 495,462`},
+];
+
+/* ══════════════════════════════════════════════════════
+   SELF-SOURCE PATHS  (crown above soma)
+══════════════════════════════════════════════════════ */
+const CROWN={
+  bodyToSelf:  `M 350,-315 C 400,-260 440,-215 495,-180`,
+  innerToSelf: `M 495,-370 C 495,-315 495,-248 495,-180`,
+  purpToSelf:  `M 640,-315 C 590,-260 550,-215 495,-180`,
+  selfToSoma:  `M 495,-180 C 495,-55  495,165  495,372`,
+  workToSoma:  `M 170,-95  C 232,105  345,315  451,420`,
+  liamToSoma:  `M 625,-32  C 568,105  552,288  518,374`,
+};
+
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+const activeAttrs={};
+TIERS.forEach(t=>t.subNodes.forEach(s=>s.attrs.forEach(a=>{activeAttrs[`${t.id}::${s.name}::${a}`]=true})));
+const selfSubDep={0:false,1:false,2:false};
+const srcDep={work:false,liam:false};
+const expandedTiers=new Set();
+let texPanelOpen=false, allExp=false;
+
+/* ══════════════════════════════════════════════════════
+   ENERGY  (same logic as JSX)
+══════════════════════════════════════════════════════ */
+function getSubRatio(tier,sub){
+  const n=sub.attrs.length;
+  return sub.attrs.filter(a=>activeAttrs[`${tier.id}::${sub.name}::${a}`]).length/n;
+}
+function getTierRatio(t){
+  const rs=t.subNodes.map(s=>getSubRatio(t,s));
+  return rs.reduce((a,b)=>a+b,0)/rs.length;
+}
+function getPartnerPct(){return TIERS.reduce((s,t)=>s+t.weight*getTierRatio(t),0)} // 0-100
+function getPartnerE() {return getPartnerPct()/100*0.10}
+function getSelfSubE() {return (3-[0,1,2].filter(i=>selfSubDep[i]).length)/3}
+function getSrcE()     {return getSelfSubE()*.70+getPartnerE()+(srcDep.work?0:.10)+(srcDep.liam?0:.10)}
+function getSysE()     {return getSrcE()}
+
+function computeFlows(se){
+  const f=OUTS.map(o=>o.base); let d=1-se; if(d<=0) return f;
+  for(const i of CUT){if(d<=0)break;const a=Math.min(d,OUTS[i].maxCut);f[i]-=a;d-=a;}
+  if(d>0){const t=f.reduce((a,b)=>a+b,0);const k=t>0?(t-d)/t:0;f.forEach((_,i)=>f[i]*=k)}
+  return f.map(v=>Math.max(0,v));
+}
+
+/* ══════════════════════════════════════════════════════
+   DOM HELPERS
+══════════════════════════════════════════════════════ */
+const $=id=>document.getElementById(id);
+function mkEl(t,a,p){const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a||{}))e.setAttribute(k,String(v));p&&p.appendChild(e);return e}
+function sa(e,a){if(!e)return;for(const[k,v]of Object.entries(a))e.setAttribute(k,String(v))}
+function tx(e,s){if(e)e.textContent=s}
+
+/* ══════════════════════════════════════════════════════
+   DOM REFS
+══════════════════════════════════════════════════════ */
+const R={
+  // Crown
+  crownTrkGlow:{},crownTrk:{},
+  selfSubGlow:{},selfSubBody:{},selfSubDot:{},selfSubLbl:{},
+  selfHalo:null, selfBody:null,
+  srcBody:{},srcDot:{},srcLbl:{},
+  // Partner system
+  partnerHalo:null, partnerNode:null,
+  ptrkGlow:{},ptrkLine:{},       // partner→tier tracks [ti]
+  tierOuterRing:{},tierBody:{},tierPctLbl:{},tierNameLbl:{},tierFlowLbl:{},  // [ti]
+  snBody:{},snLbl1:{},snLbl2:{}, // sub-node [ti_si]
+  tsnGlow:{},tsnLine:{},         // tier→subnode tracks [ti_si]
+  csnLine:{},                    // subnode→soma convergence [ti_si]
+  // Soma
+  somaG:null, sStSrc:null, sStPil:null, sStSys:null,
+  // Right
+  oGrp:[],onGrp:[],fbGrp:[],
+};
+const MP={}; // motion reference paths
+
+/* ══════════════════════════════════════════════════════
+   BUILD SVG
+══════════════════════════════════════════════════════ */
+function buildSVG(){
+  const svg=$('main');
+  const defs=mkEl('defs',{},svg);
+
+  // Glow filters
+  [['gSoma',10],['gNode',5],['gSoft',2.5],['gSrc',5],['gSsub',3],['gPart',8]].forEach(([id,sd])=>{
+    const f=mkEl('filter',{id,x:'-60%',y:'-60%',width:'220%',height:'220%'},defs);
+    mkEl('feGaussianBlur',{stdDeviation:sd,result:'b'},f);
+    const m=mkEl('feMerge',{},f);mkEl('feMergeNode',{in:'b'},m);mkEl('feMergeNode',{in:'SourceGraphic'},m);
+  });
+  TIERS.forEach(t=>{
+    const f=mkEl('filter',{id:`gT${t.id}`,x:'-50%',y:'-50%',width:'200%',height:'200%'},defs);
+    mkEl('feGaussianBlur',{stdDeviation:'5',result:'b'},f);
+    const m=mkEl('feMerge',{},f);mkEl('feMergeNode',{in:'b'},m);mkEl('feMergeNode',{in:'SourceGraphic'},m);
+  });
+
+  // Gradients
+  [[' grad-soma','40%','35%',[['0%','#fff3a0',1],['60%','#f0c040',.95],['100%','#a07010',.85]]],
+   ['grad-self','40%','35%',[['0%','#fef3c7',1],['70%','#fbbf24',.95],['100%','#92400e',.85]]],
+   ['grad-part','50%','50%',[['0%','#e0f2fe',1],['60%','#7dd3fc',.4],['100%','#0ea5e9',0]]]].forEach(([id,cx,cy,stops])=>{
+    const rg=mkEl('radialGradient',{id:id.trim(),cx,cy,r:'60%'},defs);
+    stops.forEach(([off,col,op])=>{mkEl('stop',{offset:off,'stop-color':col,'stop-opacity':op},rg)});
+  });
+
+  // Arrowhead markers
+  [['arrOut','#34d399'],['arrFb','#a78bfa'],['arrSrc','#fbbf24']].forEach(([id,c])=>{
+    const m=mkEl('marker',{id,markerWidth:'7',markerHeight:'7',refX:'6',refY:'3.5',orient:'auto'},defs);
+    mkEl('path',{d:'M0,0 L7,3.5 L0,7 Z',fill:c,opacity:'.75'},m);
+  });
+
+  // ── Invisible motion reference paths ──
+  const mpG=mkEl('g',{opacity:'0','pointer-events':'none'},svg);
+
+  // Crown paths
+  Object.entries(CROWN).forEach(([k,d])=>{ MP[k]=mkEl('path',{id:k,d,fill:'none',stroke:'none'},mpG) });
+
+  // Partner→Tier paths  (PX+28 = right edge of partner circle r=28)
+  TIERS.forEach((t,ti)=>{
+    const tInnerR = 14 + t.weight*0.25;
+    // Path from partner right edge to tier left edge
+    const d=curve(PX+28, SY, TX-tInnerR-2, t.y);
+    MP[`ptr${ti}`]=mkEl('path',{id:`ptr${ti}`,d,fill:'none',stroke:'none'},mpG);
+  });
+
+  // SubNode→Soma convergence paths  (SNX+5 to SOMA_ENTRY,SY)
+  TIERS.forEach((t,ti)=>t.subNodes.forEach((s,si)=>{
+    const sy=getSubY(t,si);
+    const d=curve(SNX+5, sy, SOMA_ENTRY, SY, 0.6);
+    MP[`cnv${ti}_${si}`]=mkEl('path',{id:`cnv${ti}_${si}`,d,fill:'none',stroke:'none'},mpG);
+  }));
+
+  // Axon
+  MP.axon=mkEl('path',{id:'axon',d:`M ${SX+44},${SY} L ${HX},${SY}`,fill:'none',stroke:'none'},mpG);
+
+  // Output paths
+  OUTS.forEach((o,i)=>{
+    const d=curve(HX+10, HY, OX-10, o.y);
+    MP[`out${i}`]=mkEl('path',{id:`out${i}`,d,fill:'none',stroke:'none'},mpG);
+    MP[`fb${i}`] =mkEl('path',{id:`fb${i}`,d:o.fb,fill:'none',stroke:'none'},mpG);
+  });
+
+  /* ── SECTION LABELS ── */
+  function secLbl(x,y,a,b,c){
+    const t1=mkEl('text',{x,y,'text-anchor':'middle','font-size':'10',fill:c||'#7dd3fc',opacity:'.72','letter-spacing':'1','font-family':'Work Sans,sans-serif'},svg);tx(t1,a);
+    const t2=mkEl('text',{x,y:y+14,'text-anchor':'middle','font-size':'8',fill:'#475569','letter-spacing':'.4','font-family':'Work Sans,sans-serif'},svg);tx(t2,b);
+  }
+  secLbl(-90, -430,'PARTNER INPUT','5 tiers · sub-nodes · textures');
+  secLbl(-90, -412,'SELF-SUFFICIENCY','Body · Inner World · Purpose · Work · Liam','#fbbf24');
+  secLbl(580, -430,'AXON','Integration + regulated transmission','#34d399');
+  secLbl(965, -430,'OUTPUTS','Hierarchical energy distribution','#34d399');
+
+  /* ══════════════════════════════════════
+     SELF-SOURCE CROWN  (unchanged)
+  ══════════════════════════════════════ */
+  const selfSubNames=['Body','Inner World','Purpose'];
+  const selfSubCrown=['bodyToSelf','innerToSelf','purpToSelf'];
+  const selfSubPos=[[350,-315],[495,-370],[640,-315]];
+  const selfSubLX=[340,495,652]; const selfSubAnc=['end','middle','start'];
+
+  selfSubPos.forEach(([x,y],i)=>{
+    const k=String(i);
+    R.crownTrkGlow[k]=mkEl('path',{d:CROWN[selfSubCrown[i]],stroke:'#fbbf24','stroke-width':'4',fill:'none',opacity:'.07'},svg);
+    R.crownTrk[k]    =mkEl('path',{d:CROWN[selfSubCrown[i]],stroke:'#fbbf24','stroke-width':'1.3',fill:'none',opacity:'.55'},svg);
+    const g=mkEl('g',{class:'tap',onclick:`tapSelfSub(${i})`},svg);
+    R.selfSubGlow[k]=mkEl('circle',{cx:x,cy:y,r:'16',fill:'rgba(251,191,36,.18)',filter:'url(#gSsub)'},g);
+    R.selfSubBody[k]=mkEl('circle',{cx:x,cy:y,r:'9', fill:'#07100a',stroke:'#fbbf24','stroke-width':'1.5',filter:'url(#gSoft)'},g);
+    R.selfSubDot[k] =mkEl('circle',{cx:x,cy:y,r:'3.5',fill:'#fbbf24',opacity:'.88'},g);
+    R.selfSubLbl[k] =mkEl('text',{x:selfSubLX[i],y:y+4,'text-anchor':selfSubAnc[i],'font-size':'8.5',fill:'#fde68a',opacity:'.82','font-family':'Georgia,serif'},g);
+    tx(R.selfSubLbl[k],selfSubNames[i]);
+  });
+
+  // Personality needs annotation
+  const pAnX=342, pAnY=-188;
+  const pah=mkEl('text',{x:pAnX,y:pAnY,'text-anchor':'end','font-size':'7.5',fill:'#fbbf24',opacity:'.5','font-style':'italic','font-family':'Georgia,serif'},svg);tx(pah,'Energized through:');
+  ['Emotional connection','Service','Personal growth','Learning','Social justice'].forEach((p,i)=>{
+    const t=mkEl('text',{x:pAnX,y:pAnY+12+i*11,'text-anchor':'end','font-size':'7',fill:'#fde68a',opacity:'.4','font-family':'Georgia,serif'},svg);tx(t,'· '+p);
+  });
+
+  // Self→soma track + node
+  R.crownTrkGlow['self']=mkEl('path',{d:CROWN.selfToSoma,stroke:'#fbbf24','stroke-width':'5',fill:'none',opacity:'.09'},svg);
+  R.crownTrk['self']    =mkEl('path',{d:CROWN.selfToSoma,stroke:'#fbbf24','stroke-width':'1.8',fill:'none',opacity:'.55'},svg);
+  R.selfHalo=mkEl('circle',{cx:495,cy:-180,r:'26',fill:'rgba(251,191,36,.22)',filter:'url(#gSrc)'},svg);
+  R.selfBody=mkEl('circle',{cx:495,cy:-180,r:'18',fill:'url(#grad-self)',stroke:'#fbbf24','stroke-width':'2',filter:'url(#gSrc)'},svg);
+  const sn1=mkEl('text',{x:495,y:-183,'text-anchor':'middle','font-size':'10','font-weight':'bold',fill:'#1a0e00','font-family':'Georgia,serif'},svg);tx(sn1,'Self');
+  const sn2=mkEl('text',{x:495,y:-169,'text-anchor':'middle','font-size':'7.5',fill:'#3a2800',opacity:'.85','font-family':'Georgia,serif'},svg);tx(sn2,'70%');
+
+  // Work + Liam
+  [{k:'work',x:170,y:-95,c:'#2dd4bf',la:'Work',     path:'workToSoma'},
+   {k:'liam',x:625,y:-32,c:'#fb923c',la:'Liam·Family',path:'liamToSoma'}].forEach(cfg=>{
+    R.crownTrkGlow[cfg.k]=mkEl('path',{d:CROWN[cfg.path],stroke:cfg.c,'stroke-width':'5',fill:'none',opacity:'.08'},svg);
+    R.crownTrk[cfg.k]    =mkEl('path',{d:CROWN[cfg.path],stroke:cfg.c,'stroke-width':'1.5',fill:'none',opacity:'.55'},svg);
+    const g=mkEl('g',{class:'tap',onclick:`tapSrc('${cfg.k}')`},svg);
+    R.srcBody[cfg.k]=mkEl('circle',{cx:cfg.x,cy:cfg.y,r:'14',fill:'#0a0d12',stroke:cfg.c,'stroke-width':'1.8',filter:'url(#gSoft)'},g);
+    R.srcDot[cfg.k] =mkEl('circle',{cx:cfg.x,cy:cfg.y,r:'5',fill:cfg.c,opacity:'.85'},g);
+    const anc=cfg.x<SX?'end':'start', lx=cfg.x<SX?cfg.x-18:cfg.x+18;
+    const la=mkEl('text',{x:cfg.k==='liam'?cfg.x:lx,y:cfg.k==='liam'?cfg.y-18:cfg.y-2,'text-anchor':cfg.k==='liam'?'middle':anc,'font-size':'8.5',fill:'#e2e8f0',opacity:'.82','font-family':'Georgia,serif'},g);tx(la,cfg.la);
+    R.srcLbl[cfg.k]=la;
+    const lb=mkEl('text',{x:cfg.k==='liam'?cfg.x:lx,y:cfg.k==='liam'?cfg.y+24:cfg.y+10,'text-anchor':cfg.k==='liam'?'middle':anc,'font-size':'7.5',fill:cfg.c,opacity:'.6','font-family':'Georgia,serif'},g);tx(lb,'10%');
+  });
+
+  /* ══════════════════════════════════════
+     PARTNER SOURCE NODE  (far left, pulsing)
+  ══════════════════════════════════════ */
+  R.partnerHalo=mkEl('circle',{cx:PX,cy:SY,r:'55',fill:'url(#grad-part)',opacity:'.38'},svg);
+  const pnPulse=mkEl('circle',{cx:PX,cy:SY,r:'28',fill:'#e0f2fe',filter:'url(#gPart)'},svg);
+  pnPulse.innerHTML=`<animate attributeName="r" values="28;32;28" dur="3s" repeatCount="indefinite"/>`;
+  R.partnerNode=pnPulse;
+  const pt1=mkEl('text',{x:PX,y:SY+5,'text-anchor':'middle','font-size':'11','font-weight':'600',fill:'#0c4a6e','font-family':'Work Sans,sans-serif','letter-spacing':'.1em'},svg);tx(pt1,'PARTNER');
+  mkEl('text',{x:PX,y:SY+75,'text-anchor':'middle','font-size':'8.5',fill:'#64748b','font-family':'Work Sans,sans-serif','letter-spacing':'.2em'},svg).textContent='ENERGY SOURCE';
+
+  /* ══════════════════════════════════════
+     PARTNER → TIER TRACKS + TIER NODES + TIER → SUBNODE + SUBNODE → SOMA
+     Flow: Partner(PX) → Tier(TX) → SubNode(SNX) → Soma(SX)
+  ══════════════════════════════════════ */
+  TIERS.forEach((t,ti)=>{
+    const tInnerR = 14 + t.weight*0.25;
+    const tOuterR = 22 + t.weight*0.3;
+    const tierRightEdge = TX + tInnerR + 2;
+
+    // ─── Partner → Tier track ───
+    const ptD=curve(PX+28, SY, TX-tInnerR-2, t.y);
+    R.ptrkGlow[ti]=mkEl('path',{d:ptD,stroke:t.color,'stroke-width':4+t.weight*0.15,fill:'none',opacity:'.12','stroke-linecap':'round'},svg);
+    R.ptrkLine[ti]=mkEl('path',{d:ptD,stroke:t.color,'stroke-width':'1.8',fill:'none',opacity:'.5'},svg);
+
+    // ─── Tier → SubNode tracks (fan RIGHT from tier) ───
+    t.subNodes.forEach((s,si)=>{
+      const sy=getSubY(t,si);
+      const k=`${ti}_${si}`;
+      const tsnD=curve(tierRightEdge, t.y, SNX-5, sy, 0.45);
+      R.tsnGlow[k]=mkEl('path',{d:tsnD,stroke:t.color,'stroke-width':'3',fill:'none',opacity:'.08'},svg);
+      R.tsnLine[k]=mkEl('path',{d:tsnD,stroke:t.color,'stroke-width':'1.4',fill:'none',opacity:'.45'},svg);
+    });
+
+    // ─── SubNode → Soma convergence tracks ───
+    t.subNodes.forEach((s,si)=>{
+      const sy=getSubY(t,si);
+      const k=`${ti}_${si}`;
+      const cnvD=curve(SNX+5, sy, SOMA_ENTRY, SY, 0.6);
+      R.csnLine[k]=mkEl('path',{d:cnvD,stroke:t.color,'stroke-width':'1.2',fill:'none',opacity:'.18'},svg);
+    });
+
+    // ─── Tier main node ───
+    R.tierOuterRing[ti]=mkEl('circle',{cx:TX,cy:t.y,r:tOuterR,fill:'none',stroke:t.color,'stroke-width':'1','stroke-opacity':'.25'},svg);
+    R.tierBody[ti]     =mkEl('circle',{cx:TX,cy:t.y,r:tInnerR,fill:t.color,'fill-opacity':'.28',stroke:t.color,'stroke-width':'2',filter:`url(#gT${t.id})`},svg);
+    R.tierPctLbl[ti]   =mkEl('text',{cx:TX,x:TX,y:t.y+5,'text-anchor':'middle','font-size':'12','font-weight':'700',fill:'#0f172a','font-family':'Work Sans,sans-serif'},svg);tx(R.tierPctLbl[ti],`${t.weight}%`);
+    // Tier name (above node)
+    R.tierNameLbl[ti]  =mkEl('text',{x:TX,y:t.y-tOuterR-8,'text-anchor':'middle','font-size':'11','font-weight':'500',fill:t.color,'font-family':'Fraunces,serif'},svg);tx(R.tierNameLbl[ti],t.name);
+    // Flowing label (below node)
+    R.tierFlowLbl[ti]  =mkEl('text',{x:TX,y:t.y+tOuterR+14,'text-anchor':'middle','font-size':'9',fill:'#94a3b8','font-family':'Work Sans,sans-serif','letter-spacing':'.08em'},svg);tx(R.tierFlowLbl[ti],`${t.weight.toFixed(1)}% flowing`);
+
+    // ─── Sub-node circles + labels ───
+    t.subNodes.forEach((s,si)=>{
+      const sy=getSubY(t,si);
+      const k=`${ti}_${si}`;
+      const g=mkEl('g',{class:'tap',onclick:`tapSubNode(${ti},${si})`},svg);
+      // Invisible wider hit target
+      mkEl('rect',{x:SNX-5,y:sy-12,width:'220',height:'24',fill:'transparent'},g);
+      // Sub-node circle (radius scales with ratio, like JSX)
+      R.snBody[k]=mkEl('circle',{cx:SNX,cy:sy,r:'6',fill:t.color,'fill-opacity':'.35',stroke:t.color,'stroke-width':'1',filter:`url(#gT${t.id})`},g);
+      // Sub-node name (right of circle, matching JSX)
+      R.snLbl1[k]=mkEl('text',{x:SNX+14,y:sy+3,'font-size':'11',fill:'#e2e8f0','font-family':'Work Sans,sans-serif','font-weight':'500'},g);tx(R.snLbl1[k],s.name);
+      // "X/Y textures open" (right of circle, below name)
+      R.snLbl2[k]=mkEl('text',{x:SNX+14,y:sy+15,'font-size':'8.5',fill:'#64748b','font-family':'Work Sans,sans-serif','letter-spacing':'.08em'},g);
+      tx(R.snLbl2[k],`${s.attrs.length}/${s.attrs.length} textures open`);
+    });
+  });
+
+  /* ══════════════════════════════════════
+     SOMA  (inner ring = 6 basic needs)
+  ══════════════════════════════════════ */
+  R.somaG=mkEl('g',{},svg);
+  const pulse=mkEl('circle',{cx:SX,cy:SY,r:'70',fill:'none',stroke:'#f0c040','stroke-width':'1',opacity:'.1'},R.somaG);
+  mkEl('animate',{attributeName:'r',values:'65;82;65',dur:'3s',repeatCount:'indefinite'},pulse);
+  mkEl('animate',{attributeName:'opacity',values:'.1;.03;.1',dur:'3s',repeatCount:'indefinite'},pulse);
+  mkEl('circle',{cx:SX,cy:SY,r:'52',fill:'rgba(240,192,64,.25)',filter:'url(#gSoma)',opacity:'.55'},R.somaG);
+  mkEl('circle',{cx:SX,cy:SY,r:'44',fill:'url(# grad-soma)',stroke:'#f5d580','stroke-width':'2',filter:'url(#gSoma)'},R.somaG);
+  [{a:-90},{a:-30},{a:30},{a:90},{a:150},{a:210}].forEach((n,i)=>{
+    const rad=22,ang=(n.a-90)*Math.PI/180;
+    const nx=SX+rad*Math.cos(ang),ny=SY+rad*Math.sin(ang);
+    const d=mkEl('circle',{cx:nx,cy:ny,r:'3.5',fill:'#fde68a',opacity:'.55'},R.somaG);
+    d.innerHTML=`<animate attributeName="opacity" values=".55;.85;.55" dur="${2+i*.4}s" repeatCount="indefinite"/>`;
+  });
+  mkEl('text',{x:SX,y:SY-9,'text-anchor':'middle','font-size':'12','font-weight':'bold',fill:'#1a0f00','letter-spacing':'1','font-family':'Georgia,serif'},R.somaG).textContent='YOU';
+  mkEl('text',{x:SX,y:SY+7,'text-anchor':'middle','font-size':'8.5',fill:'#3a2800','letter-spacing':'.5','font-family':'Georgia,serif',opacity:'.85'},R.somaG).textContent='Soma';
+  // Status lines
+  R.sStSrc=mkEl('text',{x:SX,y:SY+72,'text-anchor':'middle','font-size':'8',fill:'#fbbf24','font-family':'Georgia,serif',display:'none'},svg);
+  R.sStPil=mkEl('text',{x:SX,y:SY+84,'text-anchor':'middle','font-size':'8',fill:'#7dd3fc','font-family':'Georgia,serif',display:'none'},svg);
+  R.sStSys=mkEl('text',{x:SX,y:SY+97,'text-anchor':'middle','font-size':'9',fill:'#34d399','font-weight':'bold','font-family':'Georgia,serif',display:'none'},svg);
+
+  /* ══════════════════════════════════════
+     AXON + REGULATOR
+  ══════════════════════════════════════ */
+  const axG=mkEl('g',{id:'axgrp'},svg);
+  mkEl('line',{x1:SX+44,y1:SY,x2:HX,y2:SY,stroke:'#34d399','stroke-width':'6',opacity:'.07'},axG);
+  mkEl('line',{x1:SX+44,y1:SY,x2:HX,y2:SY,stroke:'#34d399','stroke-width':'2.5',opacity:'.7'},axG);
+  mkEl('circle',{cx:HX,cy:HY,r:'14',fill:'none',stroke:'#fbbf24','stroke-width':'1.2','stroke-dasharray':'3,3',opacity:'.45'},axG);
+  mkEl('circle',{cx:HX,cy:HY,r:'12',fill:'#051a10',stroke:'#34d399','stroke-width':'2',filter:'url(#gSoft)'},axG);
+  mkEl('circle',{cx:HX,cy:HY,r:'5',fill:'#34d399',opacity:'.8'},axG);
+  mkEl('text',{x:HX,y:HY-22,'text-anchor':'middle','font-size':'7',fill:'#fbbf24',opacity:'.52','font-family':'Georgia,serif'},axG).textContent='⚡ REGULATOR';
+  mkEl('text',{x:HX,y:HY+26,'text-anchor':'middle','font-size':'7',fill:'#475569',opacity:'.6','font-family':'Georgia,serif'},axG).textContent='axon hillock';
+
+  /* ══════════════════════════════════════
+     OUTPUTS + FEEDBACK ARCS
+  ══════════════════════════════════════ */
+  OUTS.forEach((o,i)=>{
+    const d=curve(HX+10, HY, OX-10, o.y);
+    const og=mkEl('g',{},svg);R.oGrp[i]=og;
+    mkEl('path',{d,stroke:'#34d399','stroke-width':'5',fill:'none',opacity:'.07'},og);
+    mkEl('path',{d,stroke:'#34d399','stroke-width':'1.8',fill:'none',opacity:'.6','marker-end':'url(#arrOut)'},og);
+    const ng=mkEl('g',{},svg);R.onGrp[i]=ng;
+    mkEl('circle',{cx:OX,cy:o.y,r:'12',fill:'#051a10',stroke:'#34d399','stroke-width':'1.8',filter:'url(#gSoft)'},ng);
+    mkEl('circle',{cx:OX,cy:o.y,r:'5',fill:'#34d399',opacity:'.75'},ng);
+    mkEl('text',{x:OX+17,y:o.y+4,'font-size':'11',fill:'#e2e8f0',opacity:'.9','font-family':'Georgia,serif'},ng).textContent=o.name;
+    const rb=mkEl('g',{id:`rb${i}`},ng);
+    mkEl('rect',{x:OX+17,y:o.y+8,width:'52',height:'13',rx:'6',fill:'#0a2a1a',stroke:'#34d399','stroke-width':'1',opacity:'.7'},rb);
+    mkEl('text',{id:`rbt${i}`,x:OX+43,y:o.y+18,'text-anchor':'middle','font-size':'8',fill:'#34d399','font-weight':'bold','font-family':'Work Sans,sans-serif'},rb).textContent=`${Math.round(o.base*100)}%`;
+    const fg=mkEl('g',{},svg);R.fbGrp[i]=fg;
+    mkEl('path',{d:o.fb,stroke:'#a78bfa','stroke-width':'5',fill:'none',opacity:'.08'},fg);
+    mkEl('path',{d:o.fb,stroke:'#a78bfa','stroke-width':'1.6',fill:'none','stroke-dasharray':'8,5',opacity:'.6','marker-end':'url(#arrFb)'},fg);
+  });
+  mkEl('text',{x:HX,y:HY-18,'font-size':'8',fill:'#a78bfa',opacity:'.4','font-style':'italic','font-family':'Georgia,serif'},svg).textContent='← all 6 outputs return energy to the system';
+
+  /* ══════════════════════════════════════
+     LEGEND
+  ══════════════════════════════════════ */
+  const legY=1040;
+  [{c:'#fbbf24',l:'Self-source'},{c:'#7dd3fc',l:'Partner tier'},{c:'#e2e8f0',l:'Sub-node (active)'},
+   {c:'#f87171',l:'Node depleted'},{c:'#34d399',l:'Output'},{c:'#a78bfa',l:'Feedback'}].forEach((it,i)=>{
+    const x=-220+i*230;
+    mkEl('circle',{cx:x,cy:legY,r:'5',fill:it.c,opacity:'.85'},svg);
+    mkEl('text',{x:x+10,y:legY+4,'font-size':'7.5',fill:'#94a3b8','font-family':'Georgia,serif'},svg).textContent=it.l;
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   PARTICLE SYSTEM
+══════════════════════════════════════════════════════ */
+const PARTS=[];
+const outPools=OUTS.map(o=>({slots:[],active:Math.round(o.base*100)}));
+const fbParts=OUTS.map(()=>({slots:[]}));
+
+function buildParticles(){
+  const svg=$('main');
+
+  // ── Crown particles (Self-source layer) ──
+  // NOTE: paths stored in MP with the key name directly (NO 'sp-' prefix)
+  const crownCfg=[
+    {k:'bodyToSelf',  type:'ssub',si:0,spd:1/1.8,ph:0   ,col:'#fbbf24',r:2.5},
+    {k:'innerToSelf', type:'ssub',si:1,spd:1/1.8,ph:0   ,col:'#fbbf24',r:2.5},
+    {k:'purpToSelf',  type:'ssub',si:2,spd:1/1.8,ph:0   ,col:'#fbbf24',r:2.5},
+    {k:'selfToSoma',  type:'self', si:-1,spd:1/2.2,ph:0  ,col:'#fbbf24',r:2.8},
+    {k:'selfToSoma',  type:'self', si:-1,spd:1/2.2,ph:.5 ,col:'#fbbf24',r:2.8},
+    {k:'workToSoma',  type:'src',  sk:'work',spd:1/2.4,ph:0,col:'#2dd4bf',r:2.5},
+    {k:'liamToSoma',  type:'src',  sk:'liam',spd:1/2.4,ph:0,col:'#fb923c',r:2.5},
+  ];
+  crownCfg.forEach(cfg=>{
+    const c=mkEl('circle',{r:cfg.r,fill:cfg.col,opacity:'.9',cx:'-999',cy:'-999'},svg);
+    const pEl=MP[cfg.k]; // FIXED: direct key, no 'sp-' prefix
+    if(!pEl){console.warn('Missing MP path:',cfg.k);return}
+    PARTS.push({...cfg,el:c,pEl,len:pEl.getTotalLength(),prog:cfg.ph||0});
+  });
+
+  // ── Partner → Tier particles (2 per tier, colored by tier) ──
+  TIERS.forEach((t,ti)=>{
+    const pEl=MP[`ptr${ti}`];
+    if(!pEl) return;
+    const len=pEl.getTotalLength();
+    [0,1].forEach(j=>{
+      const c=mkEl('circle',{r:'2.5',fill:t.color,opacity:'.88',cx:'-999',cy:'-999'},svg);
+      PARTS.push({type:'ptr',ti,el:c,pEl,len,prog:j*0.5,spd:1/2.4});
+    });
+  });
+
+  // ── SubNode → Soma convergence particles (1 per sub-node) ──
+  TIERS.forEach((t,ti)=>t.subNodes.forEach((s,si)=>{
+    const pEl=MP[`cnv${ti}_${si}`];
+    if(!pEl) return;
+    const len=pEl.getTotalLength();
+    const c=mkEl('circle',{r:'2',fill:t.color,opacity:'.85',cx:'-999',cy:'-999'},svg);
+    PARTS.push({type:'cnv',ti,si,el:c,pEl,len,prog:si/t.subNodes.length,spd:1/2.0});
+  }));
+
+  // ── Axon (3 particles) ──
+  const axPEl=MP.axon;
+  if(axPEl){
+    const axLen=axPEl.getTotalLength();
+    [0,1,2].forEach(i=>{
+      const c=mkEl('circle',{r:'3.2',fill:'#34d399',opacity:'.92',cx:'-999',cy:'-999'},svg);
+      PARTS.push({type:'axon',el:c,pEl:axPEl,len:axLen,prog:i/3,spd:1/1.6});
+    });
+  }
+
+  // ── Output pools ──
+  OUTS.forEach((o,i)=>{
+    const pEl=MP[`out${i}`];if(!pEl) return;
+    const len=pEl.getTotalLength();
+    for(let j=0;j<o.slots;j++){
+      const c=mkEl('circle',{r:'1.8',fill:'#34d399',opacity:'.9',cx:'-999',cy:'-999'},svg);
+      outPools[i].slots.push({el:c,prog:j/o.slots,pEl,len});
+    }
+  });
+
+  // ── Feedback (2 per arc) ──
+  OUTS.forEach((o,i)=>{
+    const pEl=MP[`fb${i}`];if(!pEl) return;
+    const len=pEl.getTotalLength();
+    [0,1].forEach(j=>{
+      const c=mkEl('circle',{r:'2.2',fill:'#a78bfa',opacity:'.88',cx:'-999',cy:'-999'},svg);
+      fbParts[i].slots.push({el:c,prog:j*.5,pEl,len,spd:1/(4+i*.35)});
+    });
+  });
+}
+
+function rePhasePool(i){
+  const p=outPools[i],n=p.active;
+  p.slots.forEach((s,j)=>{s.prog=n>0?(j/n)%1:0;if(j>=n){s.el.setAttribute('cx','-999');s.el.setAttribute('cy','-999')}});
+}
+
+/* ══════════════════════════════════════════════════════
+   ANIMATION LOOP
+══════════════════════════════════════════════════════ */
+let lastTs=null;
+function animLoop(ts){
+  const dt=lastTs!==null?Math.min((ts-lastTs)/1000,.05):0;lastTs=ts;
+  const se=getSysE();
+
+  PARTS.forEach(p=>{
+    let spd=0,hide=false;
+    if(p.type==='ssub'){if(selfSubDep[p.si])hide=true;else spd=p.spd;}
+    else if(p.type==='self'){const e=getSelfSubE();if(e===0)hide=true;else spd=p.spd*e;}
+    else if(p.type==='src'){if(srcDep[p.sk])hide=true;else spd=p.spd;}
+    else if(p.type==='ptr'){const tr=getTierRatio(TIERS[p.ti]);if(tr===0)hide=true;else spd=p.spd*tr;}
+    else if(p.type==='cnv'){
+      const t=TIERS[p.ti],s=t.subNodes[p.si];
+      const sr=getSubRatio(t,s);
+      if(sr===0)hide=true;else spd=p.spd*sr;
+    }
+    else if(p.type==='axon'){if(se===0)hide=true;else spd=p.spd*se;}
+
+    if(hide){p.el.setAttribute('cx','-999');p.el.setAttribute('cy','-999');return}
+    p.prog=((p.prog+dt*spd)%1+1)%1;
+    const pt=p.pEl.getPointAtLength(p.prog*p.len);
+    p.el.setAttribute('cx',pt.x.toFixed(1));p.el.setAttribute('cy',pt.y.toFixed(1));
+  });
+
+  // Output pools (fixed T=1s traversal)
+  OUTS.forEach((o,i)=>{
+    outPools[i].slots.forEach((s,j)=>{
+      if(j>=outPools[i].active){s.el.setAttribute('cx','-999');s.el.setAttribute('cy','-999');return}
+      s.prog=((s.prog+dt)%1+1)%1;
+      const pt=s.pEl.getPointAtLength(s.prog*s.len);
+      s.el.setAttribute('cx',pt.x.toFixed(1));s.el.setAttribute('cy',pt.y.toFixed(1));
+    });
+  });
+
+  // Feedback arcs
+  OUTS.forEach((o,i)=>{
+    if(se===0){fbParts[i].slots.forEach(s=>{s.el.setAttribute('cx','-999');s.el.setAttribute('cy','-999')});return}
+    fbParts[i].slots.forEach(s=>{
+      s.prog=((s.prog+dt*s.spd*se)%1+1)%1;
+      const pt=s.pEl.getPointAtLength(s.prog*s.len);
+      s.el.setAttribute('cx',pt.x.toFixed(1));s.el.setAttribute('cy',pt.y.toFixed(1));
+    });
+  });
+
+  requestAnimationFrame(animLoop);
+}
+
+/* ══════════════════════════════════════════════════════
+   TAP HANDLERS
+══════════════════════════════════════════════════════ */
+function tapSelfSub(i){selfSubDep[i]=!selfSubDep[i];render()}
+function tapSrc(k){srcDep[k]=!srcDep[k];render()}
+function tapSubNode(ti,si){
+  const t=TIERS[ti],s=t.subNodes[si];
+  const anyActive=s.attrs.some(a=>activeAttrs[`${t.id}::${s.name}::${a}`]);
+  s.attrs.forEach(a=>{activeAttrs[`${t.id}::${s.name}::${a}`]=!anyActive});
+  render();refreshPanel();
+}
+function toggleTex(tierId,subName,attr){
+  const k=`${tierId}::${subName}::${attr}`;
+  activeAttrs[k]=!activeAttrs[k];
+  render();refreshPanelTier(TIERS.find(t=>t.id===tierId));
+}
+
+/* ══════════════════════════════════════════════════════
+   RENDER — SVG visual state
+══════════════════════════════════════════════════════ */
+function render(){
+  const se=getSysE(), partPct=getPartnerPct(), all0=se<.005;
+
+  // ── Crown (Self-source) ──
+  [0,1,2].forEach(i=>{
+    const k=String(i),isD=selfSubDep[i],c=isD?'#f87171':'#fbbf24';
+    sa(R.crownTrkGlow[k],{stroke:c,opacity:isD?'.02':'.07'});
+    sa(R.crownTrk[k],{stroke:c,'stroke-width':isD?'1':'1.3','stroke-dasharray':isD?'4,4':'0',opacity:isD?'.14':'.55'});
+    sa(R.selfSubGlow[k],{display:isD?'none':''});
+    sa(R.selfSubBody[k],{stroke:c,opacity:isD?'.35':'1',fill:isD?'#1a0808':'#07100a'});
+    sa(R.selfSubDot[k],{fill:c,opacity:isD?'.12':'.88'});
+    sa(R.selfSubLbl[k],{fill:isD?'#f87171':'#fde68a',opacity:isD?'.3':'.82'});
+  });
+  const selfE=getSelfSubE();
+  sa(R.selfHalo,{opacity:(selfE*.22).toFixed(3)});sa(R.selfBody,{opacity:Math.max(selfE,.12).toFixed(3)});
+  sa(R.crownTrkGlow['self'],{opacity:Math.max(selfE*.09,.01).toFixed(3)});sa(R.crownTrk['self'],{opacity:Math.max(selfE,.05).toFixed(3)});
+  const srcC={work:'#2dd4bf',liam:'#fb923c'};
+  ['work','liam'].forEach(k=>{
+    const isD=srcDep[k],c=isD?'#f87171':srcC[k];
+    sa(R.crownTrkGlow[k],{stroke:c,opacity:isD?'.02':'.08'});sa(R.crownTrk[k],{stroke:c,'stroke-dasharray':isD?'4,4':'0',opacity:isD?'.13':'.55'});
+    sa(R.srcBody[k],{stroke:c,opacity:isD?'.35':'1',fill:isD?'#1a0808':'#0a0d12'});sa(R.srcDot[k],{fill:c,opacity:isD?'.12':'.85'});
+    if(R.srcLbl[k])sa(R.srcLbl[k],{fill:isD?'#f87171':'#e2e8f0',opacity:isD?'.3':'.82'});
+  });
+
+  // ── Partner system ──
+  sa(R.partnerHalo,{opacity:(partPct/100*.38).toFixed(3)});
+  sa(R.partnerNode,{opacity:Math.max(partPct/100,.15).toFixed(3)});
+
+  TIERS.forEach((t,ti)=>{
+    const tr=getTierRatio(t);
+    const intensity=0.25+tr*0.75; // matches JSX: fillOpacity
+    const tOpa=Math.max(tr,.06).toFixed(3);
+
+    // Partner→Tier track dims with tier ratio and also acts as a thick path
+    sa(R.ptrkGlow[ti],{'stroke-opacity':(0.12+tr*0.6).toFixed(3)});
+    sa(R.ptrkLine[ti],{opacity:tOpa,'stroke-dasharray':tr<.5?'7,4':'0'});
+
+    // Tier node brightness = intensity (like JSX)
+    sa(R.tierBody[ti],{'fill-opacity':intensity.toFixed(3),'stroke-opacity':Math.max(tr,.2).toFixed(3)});
+    sa(R.tierOuterRing[ti],{'stroke-opacity':(tr*0.35).toFixed(3)});
+    if(R.tierFlowLbl[ti]) tx(R.tierFlowLbl[ti],`${(t.weight*tr).toFixed(1)}% flowing`);
+    if(R.tierNameLbl[ti]) sa(R.tierNameLbl[ti],{opacity:Math.max(tr,.3).toFixed(2)});
+
+    t.subNodes.forEach((s,si)=>{
+      const sr=getSubRatio(t,s);
+      const k=`${ti}_${si}`;
+      const isActive=sr>0;
+      // Sub-node circle: radius and opacity scale with ratio (matches JSX)
+      const snR=(isActive?4+sr*2:3.5).toFixed(2);
+      sa(R.snBody[k],{r:snR,'fill-opacity':(isActive?0.3+sr*0.7:1).toFixed(3),'stroke-width':isActive?'0':'1',fill:isActive?t.color:'#475569',stroke:isActive?t.color:'#64748b',filter:isActive?`url(#gT${t.id})`:'none'});
+      // Labels
+      if(R.snLbl1[k]) sa(R.snLbl1[k],{fill:isActive?'#e2e8f0':'#475569','font-weight':isActive?'500':'400',opacity:'1','text-decoration':isActive?'none':'line-through'});
+      if(R.snLbl2[k]){
+        const tot=s.attrs.length;
+        const act=s.attrs.filter(a=>activeAttrs[`${t.id}::${s.name}::${a}`]).length;
+        tx(R.snLbl2[k],`${act}/${tot} textures open`);
+        sa(R.snLbl2[k],{fill:isActive?'#64748b':'#334155'});
+      }
+      // Tier→SubNode track dims with sub ratio
+      sa(R.tsnGlow[k],{opacity:Math.max(sr*.08,.01).toFixed(3)});
+      sa(R.tsnLine[k],{opacity:Math.max(sr*.45,.06).toFixed(3),'stroke-dasharray':sr===0?'4,6':'none'});
+      // SubNode→Soma convergence track dims with sub ratio
+      sa(R.csnLine[k],{opacity:Math.max(sr*.3,.04).toFixed(3)});
+    });
+  });
+
+  // ── Soma ──
+  R.somaG.setAttribute('opacity',all0?'.04':se.toFixed(3));
+
+  // ── Status display ──
+  const selfOnlyE=getSelfSubE()*.70+(srcDep.work?0:.10)+(srcDep.liam?0:.10);
+  if(se>=.995){[R.sStSrc,R.sStPil,R.sStSys].forEach(t=>sa(t,{display:'none'}));}
+  else{
+    const c1=partPct>=75?'#7dd3fc':partPct>=50?'#93c5fd':'#f87171';
+    const c3=se>=.75?'#34d399':se>=.5?'#6ee7b7':'#f87171';
+    sa(R.sStSrc,{fill:'#fbbf24',display:''});tx(R.sStSrc,`Self ${Math.round(selfOnlyE*100)}%`);
+    sa(R.sStPil,{fill:c1,display:''});tx(R.sStPil,`Partner signal ${partPct.toFixed(1)}%`);
+    sa(R.sStSys,{fill:c3,display:''});tx(R.sStSys,`Soma ${Math.round(se*100)}% total`);
+  }
+
+  // ── Axon + outputs ──
+  const axG=$('axgrp');
+  sa(axG,{display:all0?'none':'',opacity:se.toFixed(3)});
+  const fl=computeFlows(se);
+  OUTS.forEach((o,i)=>{
+    const f=fl[i];
+    sa(R.oGrp[i],{display:all0?'none':'',opacity:Math.max(f/o.base*.65+.35*se,.08).toFixed(3)});
+    sa(R.onGrp[i],{opacity:all0?'.08':'1'});
+    sa(R.fbGrp[i],{display:all0||f<=0?'none':'',opacity:Math.min(f*2.5,.8).toFixed(3)});
+    const rbt=$(`rbt${i}`);if(rbt)tx(rbt,f<.005?'0/sec':`${(f*100).toFixed(1)}/sec`);
+    const na=f>0?Math.max(1,Math.round(f*100)):0;
+    if(na!==outPools[i].active){outPools[i].active=na;rePhasePool(i)}
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   TEXTURE PANEL
+══════════════════════════════════════════════════════ */
+function toggleTexPanel(){
+  texPanelOpen=!texPanelOpen;
+  $('tex-panel').style.display=texPanelOpen?'block':'none';
+  $('tex-toggle').textContent=texPanelOpen?'▴   Hide Textures   ▴':'▾   Show Textures   ▾';
+  if(texPanelOpen&&!$('tier-cards').children.length) buildPanel();
+}
+function buildPanel(){
+  const cards=$('tier-cards');cards.innerHTML='';
+  TIERS.forEach(t=>{
+    const card=document.createElement('div');
+    card.className='tier-card';card.id=`tc${t.id}`;
+    card.style.border=`1px solid rgba(${t.glow},0.2)`;
+    card.innerHTML=`
+      <div class="tier-header" onclick="toggleTierExp(${t.id})">
+        <div class="tier-header-top">
+          <div class="tier-dot" style="background:${t.color};box-shadow:0 0 10px rgba(${t.glow},.7)"></div>
+          <div class="tier-name-lbl">${t.name}</div>
+          <div class="tier-chev" id="chev${t.id}">▾</div>
+        </div>
+        <div class="tier-stat-row">
+          <span><span class="tier-energy-val" style="color:${t.color}" id="te${t.id}">${t.weight.toFixed(1)}</span><span class="tier-max-lbl"> / ${t.weight}%</span></span>
+          <span class="tier-flowing-lbl" id="tf${t.id}">100% FLOWING</span>
+        </div>
+        <div class="tier-bar-bg"><div class="tier-bar-fill" id="tbar${t.id}" style="width:100%;background:${t.color};box-shadow:0 0 8px rgba(${t.glow},.6)"></div></div>
+      </div>
+      <div id="tbody${t.id}" style="display:none">
+        ${t.subNodes.map((s,si)=>`
+          <div class="tier-body sub-block">
+            <div class="sub-header">
+              <div class="sub-name-lbl">${s.name}</div>
+              <div class="sub-count-lbl" id="sc${t.id}_${si}">${s.attrs.length}/${s.attrs.length}</div>
+            </div>
+            <div class="attr-grid">
+              ${s.attrs.map((a,ai)=>`<button class="attr-btn on" id="ab${t.id}_${si}_${ai}"
+                onclick="toggleTex(${t.id},'${s.name.replace(/'/g,"\\'")}','${a.replace(/'/g,"\\'")}')">
+                ${a}</button>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    cards.appendChild(card);
+  });
+  refreshPanel();
+}
+function toggleTierExp(id){
+  if(expandedTiers.has(id))expandedTiers.delete(id);else expandedTiers.add(id);
+  const b=$(`tbody${id}`);if(b)b.style.display=expandedTiers.has(id)?'block':'none';
+  const c=$(`chev${id}`);if(c)c.style.transform=expandedTiers.has(id)?'rotate(180deg)':'';
+}
+function toggleAllExp(){
+  allExp=!allExp;
+  TIERS.forEach(t=>{
+    if(allExp)expandedTiers.add(t.id);else expandedTiers.delete(t.id);
+    const b=$(`tbody${t.id}`);if(b)b.style.display=allExp?'block':'none';
+    const c=$(`chev${t.id}`);if(c)c.style.transform=allExp?'rotate(180deg)':'';
+  });
+  $('exp-btn').textContent=allExp?'Collapse All':'Expand All';
+}
+function resetAllTex(){
+  TIERS.forEach(t=>t.subNodes.forEach(s=>s.attrs.forEach(a=>{activeAttrs[`${t.id}::${s.name}::${a}`]=true})));
+  render();refreshPanel();
+}
+function refreshPanel(){
+  if(!texPanelOpen||!$('tier-cards').children.length)return;
+  TIERS.forEach(refreshPanelTier);
+}
+function refreshPanelTier(t){
+  const tr=getTierRatio(t);
+  const te=$(`te${t.id}`);if(te)te.textContent=(t.weight*tr).toFixed(1);
+  const tf=$(`tf${t.id}`);if(tf)tf.textContent=`${Math.round(tr*100)}% FLOWING`;
+  const tbar=$(`tbar${t.id}`);if(tbar)tbar.style.width=`${tr*100}%`;
+  const card=$(`tc${t.id}`);if(card)card.style.borderColor=`rgba(${t.glow},${.15+tr*.3})`;
+  t.subNodes.forEach((s,si)=>{
+    const tot=s.attrs.length;
+    const act=s.attrs.filter(a=>activeAttrs[`${t.id}::${s.name}::${a}`]).length;
+    const sc=$(`sc${t.id}_${si}`);if(sc)sc.textContent=`${act}/${tot}`;
+    s.attrs.forEach((a,ai)=>{
+      const btn=$(`ab${t.id}_${si}_${ai}`);if(!btn)return;
+      const on=activeAttrs[`${t.id}::${s.name}::${a}`];
+      btn.classList.toggle('on',on);
+      btn.style.background=on?`rgba(${t.glow},.12)`:'rgba(71,85,105,.15)';
+      btn.style.borderColor=on?`rgba(${t.glow},.4)`:'rgba(71,85,105,.3)';
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded',()=>{
+  buildSVG();
+  buildParticles();
+  render();
+  requestAnimationFrame(animLoop);
+});
+</script>
+</body>
+</html>
